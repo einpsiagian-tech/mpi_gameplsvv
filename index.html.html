@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timbangan Tubuh Robo-Math — Beranda MPI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (Ramah anak & terbaca jelas di proyektor) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 45%, #fef9c3 100%);
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Animasi Mengambang Halus untuk Robo-Math */
+        @keyframes floatIdle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .robo-float {
+            animation: floatIdle 3.2s ease-in-out infinite;
+        }
+
+        /* Animasi Berkedip Mata */
+        @keyframes blinkEyes {
+            0%, 92%, 100% { transform: scaleY(1); }
+            96% { transform: scaleY(0.1); }
+        }
+        .robo-eye {
+            transform-origin: center;
+            transform-box: fill-box;
+            animation: blinkEyes 4s infinite;
+        }
+
+        /* Animasi Putar Pergelangan Tangan (Operasi Kali ×) */
+        @keyframes spinWrist {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .wrist-spin {
+            transform-origin: center;
+            transform-box: fill-box;
+            animation: spinWrist 0.8s linear infinite;
+        }
+
+        /* Animasi Lambaian Sapaan */
+        @keyframes waveArm {
+            0%, 100% { transform: rotate(-45deg); }
+            25% { transform: rotate(-70deg); }
+            50% { transform: rotate(-35deg); }
+            75% { transform: rotate(-70deg); }
+        }
+        .arm-waving {
+            animation: waveArm 0.7s ease-in-out 2;
+        }
+
+        /* Transisi Halus Tubuh & Lengan Robo-Math */
+        #robo-body-group {
+            transform-origin: 250px 260px;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        #arm-left-group {
+            transform-origin: 175px 195px;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        #arm-right-group {
+            transform-origin: 325px 195px;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Efek Cahaya Seimbang */
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 12px rgba(34, 197, 94, 0.6)); }
+            50% { filter: drop-shadow(0 0 28px rgba(250, 204, 21, 0.95)); }
+        }
+        .balanced-glow {
+            animation: pulseGlow 1.4s ease-in-out infinite;
+        }
+
+        /* Efek Pop Gelembung Dialog */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.6) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .bubble-pop {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Tombol 3D Ramah Proyektor */
+        .btn-3d {
+            transition: all 0.15s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+        }
+        .btn-3d:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Konfeti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 60;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- Canvas Konfeti -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- HEADER: Judul, Energi Robo-Math & Tombol Utilitas -->
+    <header class="w-full bg-white/90 backdrop-blur-md border-b-4 border-sky-200 shadow-sm px-4 py-3 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand / Judul -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white text-2xl shadow-md">
+                    🤖
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight leading-none">
+                            Timbangan Tubuh <span class="text-sky-600">Robo-Math</span>
+                        </h1>
+                        <span class="hidden md:inline-block text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-700 px-2.5 py-0.5 rounded-full border border-amber-300">
+                            Beranda MPI
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 font-medium">Ice Breaking Keseimbangan Matematika</p>
+                </div>
+            </div>
+
+            <!-- Bar Energi Keseimbangan (5 Bintang / 0-100%) -->
+            <div class="flex-1 max-w-md min-w-[220px] bg-slate-100 rounded-2xl p-2 px-3 border-2 border-slate-200">
+                <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-1">
+                    <span class="text-slate-700 flex items-center gap-1">⚡ Energi Robo-Math</span>
+                    <span id="energy-percent" class="text-emerald-600">0% (0/5 ⭐)</span>
+                </div>
+                <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden p-0.5">
+                    <div id="energy-bar" class="h-full w-0 bg-gradient-to-r from-amber-400 via-emerald-400 to-emerald-500 rounded-full transition-all duration-700"></div>
+                </div>
+            </div>
+
+            <!-- Tombol Utilitas -->
+            <div class="flex items-center gap-2">
+                <button onclick="openGuideModal()" class="btn-3d bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold px-3.5 py-2 rounded-xl text-sm sm:text-base flex items-center gap-1.5">
+                    <span>📖</span> <span class="hidden sm:inline">Kode Gerakan</span>
+                </button>
+                <button id="btn-sfx" onclick="toggleSfx()" title="Efek Suara" class="btn-3d bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-3 py-2 rounded-xl text-sm sm:text-base">
+                    🔊
+                </button>
+                <button id="btn-tts" onclick="toggleTts()" title="Suara Narator (Bahasa Indonesia)" class="btn-3d bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold px-3 py-2 rounded-xl text-sm sm:text-base flex items-center gap-1">
+                    🗣️ <span class="hidden md:inline text-xs">Narator: ON</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- PANGGUNG UTAMA ROBO-MATH (Kolom Kiri/Tengah - 8 kolom di desktop) -->
+        <section class="lg:col-span-8 flex flex-col gap-4">
+
+            <!-- KARTU INSTRUKSI / ABA-ABA BESAR -->
+            <div id="instruction-card" class="relative bg-white rounded-3xl border-4 border-sky-300 shadow-lg p-4 sm:p-5 text-center transition-all duration-300">
+                <div class="flex items-center justify-between mb-1">
+                    <span id="badge-level" class="text-xs sm:text-sm font-bold uppercase tracking-wider bg-sky-100 text-sky-700 px-3 py-1 rounded-full">
+                        Level 1: Dasar
+                    </span>
+                    <!-- Timer Pill -->
+                    <div id="timer-display" class="hidden items-center gap-1.5 bg-rose-100 text-rose-700 font-bold px-3 py-1 rounded-full text-sm sm:text-base border-2 border-rose-300">
+                        ⏱️ <span id="timer-seconds">5</span> dtk
+                    </div>
+                </div>
+
+                <h2 id="instruction-title" class="text-2xl sm:text-4xl font-bold text-slate-800 leading-tight mt-1">
+                    Rentangkan Tangan seperti Timbangan! ⚖️
+                </h2>
+                <p id="instruction-subtitle" class="text-base sm:text-xl text-slate-600 font-medium mt-1">
+                    Klik <strong class="text-sky-600">"Beri Aba-Aba"</strong> untuk memulai misi menyeimbangkan Robo-Math.
+                </p>
+            </div>
+
+            <!-- PANGGUNG MASKOT SVG ROBO-MATH -->
+            <div class="relative bg-gradient-to-b from-sky-50 via-white to-emerald-50/70 rounded-3xl border-4 border-white shadow-xl p-3 sm:p-5 flex flex-col items-center justify-center overflow-hidden min-h-[340px] sm:min-h-[400px]">
+                
+                <!-- Dekorasi Latar Panggung -->
+                <div class="absolute inset-0 pointer-events-none opacity-40">
+                    <div class="absolute top-6 left-8 text-3xl">✨</div>
+                    <div class="absolute top-10 right-10 text-3xl">⭐</div>
+                    <div class="absolute bottom-8 left-12 text-2xl">➕</div>
+                    <div class="absolute bottom-10 right-12 text-2xl">➖</div>
+                </div>
+
+                <!-- Label Sisi KIRI & KANAN (Sudut Pandang Murid / Cermin) -->
+                <div class="w-full flex justify-between items-center px-2 sm:px-6 z-10 mb-1">
+                    <div class="bg-sky-500 text-white font-bold px-4 py-1.5 rounded-2xl shadow-md text-sm sm:text-lg tracking-wide border-2 border-sky-300">
+                        ⬅️ SISI KIRI
+                    </div>
+                    <div class="text-xs sm:text-sm font-semibold text-slate-400 hidden sm:block">
+                        (Klik Robo-Math untuk menyapa!)
+                    </div>
+                    <div class="bg-orange-500 text-white font-bold px-4 py-1.5 rounded-2xl shadow-md text-sm sm:text-lg tracking-wide border-2 border-orange-300">
+                        SISI KANAN ➡️
+                    </div>
+                </div>
+
+                <!-- Gelembung Dialog Robo-Math -->
+                <div id="robo-speech" class="hidden absolute top-14 sm:top-16 z-30 bg-white border-4 border-amber-400 text-slate-800 font-bold text-base sm:text-xl px-5 py-2.5 rounded-3xl shadow-xl bubble-pop max-w-[85%] text-center">
+                    <span id="robo-speech-text">Halo teman-teman! Ayo seimbangkan aku! 🤖</span>
+                </div>
+
+                <!-- SVG MASKOT ROBO-MATH -->
+                <div class="w-full max-w-[540px] flex justify-center items-center z-20 cursor-pointer" onclick="greetRoboMath()" title="Klik untuk menyapa Robo-Math!">
+                    <svg id="robo-svg" viewBox="0 0 500 350" class="w-full h-auto robo-float overflow-visible">
+                        <defs>
+                            <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#0284c7"/>
+                            </linearGradient>
+                            <linearGradient id="headGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#f8fafc"/>
+                                <stop offset="100%" stop-color="#cbd5e1"/>
+                            </linearGradient>
+                            <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#0f172a"/>
+                                <stop offset="100%" stop-color="#1e293b"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Bayangan Lantai -->
+                        <ellipse cx="250" cy="328" rx="95" ry="14" fill="#94a3b8" opacity="0.28"/>
+
+                        <!-- Titik Tumpu Timbangan (Alas Bawah) -->
+                        <polygon points="225,325 275,325 250,295" fill="#f59e0b" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/>
+                        <rect x="200" y="322" width="100" height="10" rx="5" fill="#d97706"/>
+
+                        <!-- GRUP TUBUH ROBO-MATH (Bisa Miring Kiri/Kanan) -->
+                        <g id="robo-body-group">
+
+                            <!-- LENGAN KIRI (Sisi Kiri Layar) -->
+                            <g id="arm-left-group">
+                                <!-- Sendi Bahu -->
+                                <circle cx="175" cy="195" r="14" fill="#0369a1" stroke="#0c4a6e" stroke-width="3"/>
+                                <!-- Batang Lengan -->
+                                <rect x="75" y="185" width="100" height="20" rx="10" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/>
+                                <!-- Pergelangan & Tangan (Bisa Berputar untuk ×) -->
+                                <g id="hand-left-group">
+                                    <circle cx="65" cy="195" r="22" fill="#e0f2fe" stroke="#0284c7" stroke-width="4"/>
+                                    <text id="hand-left-icon" x="65" y="203" text-anchor="middle" font-size="22">🖐️</text>
+                                </g>
+                                <!-- Badge Operasi Kiri -->
+                                <g id="badge-left" class="opacity-0 transition-opacity duration-300">
+                                    <rect x="30" y="128" width="76" height="36" rx="12" fill="#0284c7" stroke="#ffffff" stroke-width="3"/>
+                                    <text id="badge-left-text" x="68" y="153" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">+2</text>
+                                </g>
+                            </g>
+
+                            <!-- LENGAN KANAN (Sisi Kanan Layar) -->
+                            <g id="arm-right-group">
+                                <!-- Sendi Bahu -->
+                                <circle cx="325" cy="195" r="14" fill="#c2410c" stroke="#7c2d12" stroke-width="3"/>
+                                <!-- Batang Lengan -->
+                                <rect x="325" y="185" width="100" height="20" rx="10" fill="#fb923c" stroke="#c2410c" stroke-width="3"/>
+                                <!-- Pergelangan & Tangan (Bisa Berputar untuk ×) -->
+                                <g id="hand-right-group">
+                                    <circle cx="435" cy="195" r="22" fill="#ffedd5" stroke="#ea580c" stroke-width="4"/>
+                                    <text id="hand-right-icon" x="435" y="203" text-anchor="middle" font-size="22">🖐️</text>
+                                </g>
+                                <!-- Badge Operasi Kanan -->
+                                <g id="badge-right" class="opacity-0 transition-opacity duration-300">
+                                    <rect x="394" y="128" width="76" height="36" rx="12" fill="#ea580c" stroke="#ffffff" stroke-width="3"/>
+                                    <text id="badge-right-text" x="432" y="153" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="700">+2</text>
+                                </g>
+                            </g>
+
+                            <!-- BADAN UTAMA -->
+                            <rect x="175" y="160" width="150" height="125" rx="28" fill="url(#bodyGrad)" stroke="#0369a1" stroke-width="4"/>
+                            
+                            <!-- LAYAR DADA LED (Persamaan Matematika) -->
+                            <rect x="192" y="182" width="116" height="68" rx="14" fill="url(#screenGrad)" stroke="#7dd3fc" stroke-width="3"/>
+                            <text id="led-equation" x="250" y="226" text-anchor="middle" fill="#4ade80" font-size="26" font-weight="700" letter-spacing="1">0 = 0</text>
+                            <text id="led-status" x="250" y="244" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="600">SEIMBANG</text>
+
+                            <!-- Tombol Hiasan Bawah Dada -->
+                            <circle cx="220" cy="267" r="6" fill="#fde047"/>
+                            <circle cx="250" cy="267" r="6" fill="#4ade80"/>
+                            <circle cx="280" cy="267" r="6" fill="#f87171"/>
+
+                            <!-- LEHER -->
+                            <rect x="232" y="142" width="36" height="20" rx="6" fill="#64748b"/>
+
+                            <!-- ANTENA -->
+                            <line x1="250" y1="62" x2="250" y2="32" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+                            <circle id="robo-antenna" cx="250" cy="26" r="12" fill="#4ade80" stroke="#ffffff" stroke-width="3"/>
+
+                            <!-- KEPALA -->
+                            <rect x="188" y="58" width="124" height="88" rx="30" fill="url(#headGrad)" stroke="#64748b" stroke-width="4"/>
+                            <!-- Telinga Robot -->
+                            <rect x="174" y="86" width="14" height="32" rx="6" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/>
+                            <rect x="312" y="86" width="14" height="32" rx="6" fill="#fb923c" stroke="#c2410c" stroke-width="3"/>
+
+                            <!-- VISOR WAJAH -->
+                            <rect x="202" y="72" width="96" height="60" rx="18" fill="url(#screenGrad)"/>
+
+                            <!-- MATA (Normal / Senang) -->
+                            <g id="eyes-normal">
+                                <circle cx="228" cy="96" r="9" fill="#38bdf8" class="robo-eye"/>
+                                <circle cx="231" cy="93" r="3" fill="#ffffff"/>
+                                <circle cx="272" cy="96" r="9" fill="#38bdf8" class="robo-eye"/>
+                                <circle cx="275" cy="93" r="3" fill="#ffffff"/>
+                            </g>
+                            <!-- MATA (Seimbang / Bahagia ^ ^) -->
+                            <g id="eyes-happy" class="hidden">
+                                <path d="M 218 98 Q 228 84 238 98" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/>
+                                <path d="M 262 98 Q 272 84 282 98" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/>
+                            </g>
+                            <!-- MATA (Kaget / Miring O O) -->
+                            <g id="eyes-surprised" class="hidden">
+                                <circle cx="228" cy="95" r="11" fill="none" stroke="#fbbf24" stroke-width="4"/>
+                                <circle cx="228" cy="95" r="4" fill="#fbbf24"/>
+                                <circle cx="272" cy="95" r="11" fill="none" stroke="#fbbf24" stroke-width="4"/>
+                                <circle cx="272" cy="95" r="4" fill="#fbbf24"/>
+                            </g>
+
+                            <!-- MULUT -->
+                            <path id="mouth-happy" d="M 234 114 Q 250 126 266 114" fill="none" stroke="#4ade80" stroke-width="4.5" stroke-linecap="round"/>
+                            <circle id="mouth-surprised" cx="250" cy="117" r="7" fill="none" stroke="#fbbf24" stroke-width="4" class="hidden"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- TOMBOL AKSI UTAMA DI BAWAH PANGGUNG -->
+                <div class="w-full flex flex-wrap items-center justify-center gap-3 mt-2 z-20">
+                    <button id="btn-next" onclick="nextChallenge()" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white font-bold px-6 py-3.5 rounded-2xl text-lg sm:text-xl flex items-center gap-2">
+                        <span>🎲</span> Beri Aba-Aba
+                    </button>
+
+                    <button id="btn-balance" onclick="balanceRoboMath()" disabled class="btn-3d bg-emerald-500 hover:bg-emerald-400 text-white font-bold px-7 py-3.5 rounded-2xl text-lg sm:text-xl flex items-center gap-2">
+                        <span>⚖️</span> SEIMBANGKAN & SAPA!
+                    </button>
+
+                    <button id="btn-reset" onclick="resetPosition()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-3.5 rounded-2xl text-base sm:text-lg flex items-center gap-1.5">
+                        <span>🔄</span> Reset (= 0)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL KENDALI GURU (Kolom Kanan - 4 kolom di desktop) -->
+        <aside class="lg:col-span-4 flex flex-col gap-4">
+            <div class="bg-white rounded-3xl border-4 border-indigo-200 shadow-lg p-4 sm:p-5">
+                <h3 class="text-lg sm:text-xl font-bold text-indigo-900 flex items-center gap-2 mb-3">
+                    <span>🎛️</span> Panel Kendali Guru
+                </h3>
+
+                <!-- Pilihan Level -->
+                <div class="grid grid-cols-2 gap-2 mb-4">
+                    <button onclick="setLevel(1)" id="tab-lvl-1" class="level-tab btn-3d bg-sky-500 text-white font-bold py-2.5 px-3 rounded-xl text-sm text-left">
+                        <div class="text-base">⭐ Level 1</div>
+                        <div class="text-xs opacity-90 font-normal">Dasar (+ / -)</div>
+                    </button>
+                    <button onclick="setLevel(2)" id="tab-lvl-2" class="level-tab btn-3d bg-slate-100 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-sm text-left">
+                        <div class="text-base">🚀 Level 2</div>
+                        <div class="text-xs opacity-80 font-normal">Cepat & Kali (×)</div>
+                    </button>
+                    <button onclick="setLevel(3)" id="tab-lvl-3" class="level-tab btn-3d bg-slate-100 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-sm text-left">
+                        <div class="text-base">🔥 Level 3</div>
+                        <div class="text-xs opacity-80 font-normal">2 Langkah</div>
+                    </button>
+                    <button onclick="setLevel('custom')" id="tab-lvl-custom" class="level-tab btn-3d bg-slate-100 text-slate-700 font-bold py-2.5 px-3 rounded-xl text-sm text-left">
+                        <div class="text-base">🛠️ Kustom</div>
+                        <div class="text-xs opacity-80 font-normal">Atur Sendiri</div>
+                    </button>
+                </div>
+
+                <!-- Pengaturan Timer Opsional -->
+                <div class="bg-slate-50 rounded-2xl p-3 border-2 border-slate-200 mb-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold text-slate-700">⏱️ Timer Tantangan</span>
+                        <div class="flex gap-1.5">
+                            <button onclick="setTimerMode(0)" id="timer-0" class="timer-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white">OFF</button>
+                            <button onclick="setTimerMode(5)" id="timer-5" class="timer-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">5 dtk</button>
+                            <button onclick="setTimerMode(8)" id="timer-8" class="timer-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">8 dtk</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KONTEN MODE KUSTOM (Muncul saat tab Kustom dipilih) -->
+                <div id="custom-panel" class="hidden bg-amber-50 rounded-2xl p-3.5 border-2 border-amber-200 mb-4 space-y-3">
+                    <div class="text-sm font-bold text-amber-900">Buat Aba-Aba Kustom:</div>
+                    
+                    <!-- Pilih Sisi -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setCustomSide('left')" id="c-side-left" class="py-2 rounded-xl font-bold text-sm bg-sky-500 text-white border-2 border-sky-600">⬅️ Sisi KIRI</button>
+                        <button onclick="setCustomSide('right')" id="c-side-right" class="py-2 rounded-xl font-bold text-sm bg-white text-slate-600 border-2 border-slate-200">Sisi KANAN ➡️</button>
+                    </div>
+
+                    <!-- Pilih Operasi -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setCustomOp('+')" id="c-op-plus" class="py-2 rounded-xl font-bold text-base bg-emerald-500 text-white">➕ (+)</button>
+                        <button onclick="setCustomOp('-')" id="c-op-minus" class="py-2 rounded-xl font-bold text-base bg-white text-slate-600 border-2 border-slate-200">➖ (-)</button>
+                        <button onclick="setCustomOp('×')" id="c-op-mul" class="py-2 rounded-xl font-bold text-base bg-white text-slate-600 border-2 border-slate-200">✖️ (×)</button>
+                    </div>
+
+                    <!-- Pilih Angka 1-5 -->
+                    <div class="flex items-center justify-between gap-1.5">
+                        <span class="text-xs font-bold text-slate-600">Angka:</span>
+                        <div class="flex gap-1.5 flex-1 justify-end">
+                            <button onclick="setCustomNum(1)" class="c-num-btn w-9 h-9 rounded-xl font-bold bg-white border-2 border-slate-200" data-n="1">1</button>
+                            <button onclick="setCustomNum(2)" class="c-num-btn w-9 h-9 rounded-xl font-bold bg-amber-500 text-white border-2 border-amber-600" data-n="2">2</button>
+                            <button onclick="setCustomNum(3)" class="c-num-btn w-9 h-9 rounded-xl font-bold bg-white border-2 border-slate-200" data-n="3">3</button>
+                            <button onclick="setCustomNum(4)" class="c-num-btn w-9 h-9 rounded-xl font-bold bg-white border-2 border-slate-200" data-n="4">4</button>
+                            <button onclick="setCustomNum(5)" class="c-num-btn w-9 h-9 rounded-xl font-bold bg-white border-2 border-slate-200" data-n="5">5</button>
+                        </div>
+                    </div>
+
+                    <button onclick="runCustomChallenge()" class="w-full btn-3d bg-amber-500 hover:bg-amber-400 text-white font-bold py-2.5 rounded-xl text-base">
+                        ▶️ Jalankan Aba-Aba Kustom
+                    </button>
+                </div>
+
+                <!-- PANDUAN RINGKAS GERAKAN DI PANEL -->
+                <div class="bg-sky-50 rounded-2xl p-3.5 border-2 border-sky-200 space-y-2">
+                    <div class="text-sm font-bold text-sky-900 flex items-center justify-between">
+                        <span>⚡ Kode Gerakan Cepat</span>
+                        <button onclick="openGuideModal()" class="text-xs text-sky-600 underline">Lihat Besar</button>
+                    </div>
+                    <ul class="text-xs sm:text-sm space-y-1.5 text-slate-700 font-medium">
+                        <li class="flex items-center gap-2"><span class="bg-white px-2 py-0.5 rounded-lg border font-bold">= 0</span> Rentangkan tangan sejajar bahu</li>
+                        <li class="flex items-center gap-2"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-lg font-bold">+</span> Angkat tangan ke atas + jari</li>
+                        <li class="flex items-center gap-2"><span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded-lg font-bold">-</span> Turunkan tangan ke bawah + jari</li>
+                        <li class="flex items-center gap-2"><span class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded-lg font-bold">×</span> Putar pergelangan tangan</li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- MODAL PANDUAN KODE GERAKAN (Ramah Proyektor) -->
+    <div id="guide-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-amber-300 shadow-2xl max-w-2xl w-full p-6 bubble-pop">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">📖 Kode Gerakan Timbangan Tubuh</h2>
+                <button onclick="closeGuideModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-xl">✕</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 flex items-center gap-3">
+                    <div class="text-3xl">🙆</div>
+                    <div>
+                        <div class="font-bold text-sky-900">Posisi Awal (= 0)</div>
+                        <div class="text-sm text-slate-600">Rentangkan kedua tangan lurus sejajar bahu.</div>
+                    </div>
+                </div>
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3.5 flex items-center gap-3">
+                    <div class="text-3xl">🙌</div>
+                    <div>
+                        <div class="font-bold text-emerald-900">Tambah (+)</div>
+                        <div class="text-sm text-slate-600">Angkat tangan ke atas & tunjukkan jari sesuai angka.</div>
+                    </div>
+                </div>
+                <div class="bg-rose-50 border-2 border-rose-200 rounded-2xl p-3.5 flex items-center gap-3">
+                    <div class="text-3xl">👇</div>
+                    <div>
+                        <div class="font-bold text-rose-900">Kurang (-)</div>
+                        <div class="text-sm text-slate-600">Turunkan tangan ke bawah & tunjukkan jari sesuai angka.</div>
+                    </div>
+                </div>
+                <div class="bg-purple-50 border-2 border-purple-200 rounded-2xl p-3.5 flex items-center gap-3">
+                    <div class="text-3xl">🔄</div>
+                    <div>
+                        <div class="font-bold text-purple-900">Kali (×)</div>
+                        <div class="text-sm text-slate-600">Putar pergelangan tangan di udara sesuai angka.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-amber-100 border-2 border-amber-300 rounded-2xl p-4 text-center mb-5">
+                <div class="text-sm font-bold text-amber-800 uppercase">Sapaan Serempak Saat Seimbang:</div>
+                <div class="text-xl sm:text-2xl font-bold text-amber-950 mt-1">"SEIMBANG! HALO ROBO-MATH!" 👋🤖</div>
+            </div>
+            <button onclick="closeGuideModal()" class="w-full btn-3d bg-sky-500 hover:bg-sky-400 text-white font-bold py-3 rounded-2xl text-lg">
+                Siap Bermain! 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL PERAYAAN ENERGI PENUH (100%) -->
+    <div id="victory-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-emerald-400 shadow-2xl max-w-lg w-full p-6 sm:p-8 text-center bubble-pop">
+            <div class="text-6xl mb-3">🏆🤖✨</div>
+            <h2 class="text-3xl sm:text-4xl font-bold text-emerald-600 mb-2">Energi Penuh 100%!</h2>
+            <p class="text-lg sm:text-xl text-slate-700 font-medium mb-6">
+                Hebat! Tubuh kalian sudah seimbang dan Robo-Math siap menemani belajar matematika hari ini!
+            </p>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="closeVictoryAndContinue()" class="btn-3d bg-emerald-500 hover:bg-emerald-400 text-white font-bold px-6 py-3.5 rounded-2xl text-lg">
+                    🚀 Mulai Belajar!
+                </button>
+                <button onclick="restartSession()" class="btn-3d bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-6 py-3.5 rounded-2xl text-lg">
+                    🔄 Main Lagi (0%)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT: Logika Permainan, Animasi SVG, Web Audio API & SpeechSynthesis -->
+    <script>
+        // ==========================================
+        // 1. STATE APLIKASI
+        // ==========================================
+        const state = {
+            level: 1,              // 1, 2, 3, atau 'custom'
+            energy: 0,             // 0 sampai 5 (tiap 1 = 20%)
+            maxEnergy: 5,
+            isTilted: false,
+            currentChallenge: null,
+            sfxEnabled: true,
+            ttsEnabled: true,
+            timerDuration: 0,      // 0 = OFF, 5 = 5 detik, 8 = 8 detik
+            timerInterval: null,
+            custom: { side: 'left', op: '+', num: 2 }
+        };
+
+        // Bank Aba-Aba per Level
+        const challengeBank = {
+            1: [
+                { side: 'left', op: '+', num: 2, label: '+2', text: 'Sisi KIRI: Tambah 2 (+2)!', speech: 'Sisi kiri, tambah dua!' },
+                { side: 'right', op: '-', num: 3, label: '-3', text: 'Sisi KANAN: Kurang 3 (-3)!', speech: 'Sisi kanan, kurang tiga!' },
+                { side: 'left', op: '+', num: 4, label: '+4', text: 'Sisi KIRI: Tambah 4 (+4)!', speech: 'Sisi kiri, tambah empat!' },
+                { side: 'right', op: '+', num: 1, label: '+1', text: 'Sisi KANAN: Tambah 1 (+1)!', speech: 'Sisi kanan, tambah satu!' },
+                { side: 'left', op: '-', num: 2, label: '-2', text: 'Sisi KIRI: Kurang 2 (-2)!', speech: 'Sisi kiri, kurang dua!' },
+                { side: 'right', op: '+', num: 5, label: '+5', text: 'Sisi KANAN: Tambah 5 (+5)!', speech: 'Sisi kanan, tambah lima!' }
+            ],
+            2: [
+                { side: 'right', op: '×', num: 2, label: '×2', text: 'Sisi KANAN: Kali 2 (×2) — Putar tangan!', speech: 'Sisi kanan, kali dua! Putar pergelangan tangan!' },
+                { side: 'left', op: '+', num: 5, label: '+5', text: 'Sisi KIRI: Cepat! Tambah 5 (+5)!', speech: 'Cepat! Sisi kiri, tambah lima!' },
+                { side: 'left', op: '×', num: 3, label: '×3', text: 'Sisi KIRI: Kali 3 (×3) — Putar tangan!', speech: 'Sisi kiri, kali tiga! Putar tangan tiga kali!' },
+                { side: 'right', op: '-', num: 4, label: '-4', text: 'Sisi KANAN: Kurang 4 (-4)!', speech: 'Sisi kanan, kurang empat!' },
+                { side: 'right', op: '×', num: 4, label: '×4', text: 'Sisi KANAN: Kali 4 (×4) — Putar tangan!', speech: 'Sisi kanan, kali empat! Putar tangan!' }
+            ],
+            3: [
+                { side: 'left', op: '+', num: 3, label: '+4-1', finalLabel: '+3', text: 'Sisi KIRI: Tambah 4, lalu Kurang 1!', speech: 'Tantangan! Sisi kiri tambah empat, lalu kurang satu!' },
+                { side: 'right', op: '+', num: 4, label: '+2+2', finalLabel: '+4', text: 'Sisi KANAN: Tambah 2, lalu Tambah 2!', speech: 'Sisi kanan tambah dua, lalu tambah dua lagi!' },
+                { side: 'left', op: '-', num: 3, label: '-5+2', finalLabel: '-3', text: 'Sisi KIRI: Kurang 5, lalu Tambah 2!', speech: 'Sisi kiri kurang lima, lalu naik dua!' },
+                { side: 'right', op: '+', num: 2, label: '+5-3', finalLabel: '+2', text: 'Sisi KANAN: Tambah 5, lalu Kurang 3!', speech: 'Sisi kanan tambah lima, lalu kurang tiga!' }
+            ]
+        };
+
+        const roboGreetings = [
+            "Halo teman-teman! Ayo seimbangkan tubuh kita! 🤖",
+            "Beep boop! Kalian hebat sekali hari ini! ⚡",
+            "Kiri sama dengan kanan, matematika itu seru! ⚖️",
+            "Hai! Klik Beri Aba-Aba kalau sudah siap! 🚀"
+        ];
+
+        const fingerIcons = { 1: '☝️', 2: '✌️', 3: '🤟', 4: '🖖', 5: '🖐️' };
+
+        // ==========================================
+        // 2. WEB AUDIO API (EFEK SUARA SINTETIS)
+        // ==========================================
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playTone(freq, type, duration, delay = 0, vol = 0.15) {
+            if (!state.sfxEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function playClick() { playTone(520, 'sine', 0.08, 0, 0.12); }
+
+        function playTiltSound() {
+            if (!state.sfxEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.25);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.28);
+            } catch (e) {}
+        }
+
+        function playRobotChirp() {
+            playTone(680, 'sine', 0.09, 0, 0.14);
+            playTone(920, 'sine', 0.09, 0.09, 0.14);
+            playTone(1180, 'triangle', 0.14, 0.18, 0.12);
+        }
+
+        function playBalanceFanfare() {
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+            notes.forEach((n, i) => playTone(n, 'triangle', 0.22, i * 0.08, 0.18));
+        }
+
+        function playVictoryFanfare() {
+            const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+            const delays = [0, 0.1, 0.2, 0.3, 0.45, 0.58];
+            notes.forEach((n, i) => playTone(n, 'triangle', 0.3, delays[i], 0.2));
+        }
+
+        // ==========================================
+        // 3. SPEECH SYNTHESIS (NARATOR ID-ID)
+        // ==========================================
+        function speak(text) {
+            if (!state.ttsEnabled || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'id-ID';
+                utter.rate = 1.02;
+                utter.pitch = 1.1;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function toggleSfx() {
+            state.sfxEnabled = !state.sfxEnabled;
+            document.getElementById('btn-sfx').textContent = state.sfxEnabled ? '🔊' : '🔇';
+            if (state.sfxEnabled) playClick();
+        }
+
+        function toggleTts() {
+            state.ttsEnabled = !state.ttsEnabled;
+            const btn = document.getElementById('btn-tts');
+            btn.innerHTML = state.ttsEnabled
+                ? '🗣️ <span class="hidden md:inline text-xs">Narator: ON</span>'
+                : '🤫 <span class="hidden md:inline text-xs">Narator: OFF</span>';
+            if (!state.ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+            playClick();
+        }
+
+        // ==========================================
+        // 4. KONTROL VISUAL ROBO-MATH (SVG)
+        // ==========================================
+        function setRoboExpression(mode) {
+            const eyesNormal = document.getElementById('eyes-normal');
+            const eyesHappy = document.getElementById('eyes-happy');
+            const eyesSurprised = document.getElementById('eyes-surprised');
+            const mouthHappy = document.getElementById('mouth-happy');
+            const mouthSurprised = document.getElementById('mouth-surprised');
+            const antenna = document.getElementById('robo-antenna');
+
+            eyesNormal.classList.add('hidden');
+            eyesHappy.classList.add('hidden');
+            eyesSurprised.classList.add('hidden');
+            mouthHappy.classList.add('hidden');
+            mouthSurprised.classList.add('hidden');
+
+            if (mode === 'surprised') {
+                eyesSurprised.classList.remove('hidden');
+                mouthSurprised.classList.remove('hidden');
+                antenna.setAttribute('fill', '#fb923c');
+            } else if (mode === 'happy') {
+                eyesHappy.classList.remove('hidden');
+                mouthHappy.classList.remove('hidden');
+                antenna.setAttribute('fill', '#4ade80');
+            } else {
+                eyesNormal.classList.remove('hidden');
+                mouthHappy.classList.remove('hidden');
+                antenna.setAttribute('fill', '#38bdf8');
+            }
+        }
+
+        function setArmPose(side, op, num, labelText) {
+            const armGroup = document.getElementById(side === 'left' ? 'arm-left-group' : 'arm-right-group');
+            const handGroup = document.getElementById(side === 'left' ? 'hand-left-group' : 'hand-right-group');
+            const handIcon = document.getElementById(side === 'left' ? 'hand-left-icon' : 'hand-right-icon');
+            const badge = document.getElementById(side === 'left' ? 'badge-left' : 'badge-right');
+            const badgeText = document.getElementById(side === 'left' ? 'badge-left-text' : 'badge-right-text');
+
+            handGroup.classList.remove('wrist-spin');
+            armGroup.classList.remove('arm-waving');
+
+            if (!op) {
+                // Posisi netral (= 0)
+                armGroup.style.transform = 'rotate(0deg)';
+                handIcon.textContent = '🖐️';
+                badge.classList.add('opacity-0');
+                return;
+            }
+
+            if (op === '+') {
+                // Angkat ke atas
+                armGroup.style.transform = side === 'left' ? 'rotate(42deg)' : 'rotate(-42deg)';
+                handIcon.textContent = fingerIcons[num] || '🖐️';
+            } else if (op === '-') {
+                // Turun ke bawah
+                armGroup.style.transform = side === 'left' ? 'rotate(-42deg)' : 'rotate(42deg)';
+                handIcon.textContent = fingerIcons[num] || '👇';
+            } else if (op === '×') {
+                // Lurus & putar pergelangan
+                armGroup.style.transform = 'rotate(0deg)';
+                handIcon.textContent = '🔄';
+                handGroup.classList.add('wrist-spin');
+            }
+
+            badgeText.textContent = labelText || (op + num);
+            badge.classList.remove('opacity-0');
+        }
+
+        function showSpeechBubble(text, duration = 3200) {
+            const bubble = document.getElementById('robo-speech');
+            const textEl = document.getElementById('robo-speech-text');
+            textEl.textContent = text;
+            bubble.classList.remove('hidden');
+            clearTimeout(window.speechTimeout);
+            window.speechTimeout = setTimeout(() => {
+                bubble.classList.add('hidden');
+            }, duration);
+        }
+
+        function greetRoboMath() {
+            playRobotChirp();
+            const msg = roboGreetings[Math.floor(Math.random() * roboGreetings.length)];
+            showSpeechBubble(msg, 3000);
+            if (!state.isTilted) {
+                const rightArm = document.getElementById('arm-right-group');
+                rightArm.classList.remove('arm-waving');
+                void rightArm.offsetWidth;
+                rightArm.classList.add('arm-waving');
+                setRoboExpression('happy');
+                setTimeout(() => { if (!state.isTilted) setRoboExpression('idle'); }, 1500);
+            }
+            speak(msg.replace(/[🤖⚡⚖️🚀]/g, ''));
+        }
+
+        // ==========================================
+        // 5. ALUR PERMAINAN UTAMA
+        // ==========================================
+        function applyChallenge(ch) {
+            clearTimer();
+            state.currentChallenge = ch;
+            state.isTilted = true;
+
+            const bodyGroup = document.getElementById('robo-body-group');
+            const svg = document.getElementById('robo-svg');
+            const card = document.getElementById('instruction-card');
+            const title = document.getElementById('instruction-title');
+            const subtitle = document.getElementById('instruction-subtitle');
+            const ledEq = document.getElementById('led-equation');
+            const ledStatus = document.getElementById('led-status');
+
+            svg.classList.remove('balanced-glow');
+
+            // Reset kedua lengan dulu, lalu gerakkan satu sisi
+            setArmPose('left', null);
+            setArmPose('right', null);
+            setArmPose(ch.side, ch.op, ch.num, ch.label);
+
+            // Miringkan tubuh Robo-Math
+            bodyGroup.style.transform = ch.side === 'left' ? 'rotate(-11deg)' : 'rotate(11deg)';
+            setRoboExpression('surprised');
+
+            // Update Layar LED Dada
+            ledEq.setAttribute('fill', '#fbbf24');
+            ledEq.textContent = ch.side === 'left' ? `${ch.label} | ?` : `? | ${ch.label}`;
+            ledStatus.textContent = 'MIRING! SEIMBANGKAN!';
+
+            // Update Kartu Instruksi
+            card.className = 'relative bg-amber-50 rounded-3xl border-4 border-amber-400 shadow-lg p-4 sm:p-5 text-center transition-all duration-300';
+            title.textContent = ch.text;
+            subtitle.innerHTML = 'Ayo murid-murid, segera <strong>seimbangkan sisi lainnya</strong>! ⚖️';
+
+            // Aktifkan tombol Seimbangkan
+            document.getElementById('btn-balance').disabled = false;
+
+            playTiltSound();
+            speak(ch.speech);
+
+            // Jalankan timer jika aktif
+            if (state.timerDuration > 0) {
+                startTimer(state.timerDuration);
+            }
+        }
+
+        function nextChallenge() {
+            playClick();
+            if (state.level === 'custom') {
+                runCustomChallenge();
+                return;
+            }
+            const list = challengeBank[state.level];
+            let next = list[Math.floor(Math.random() * list.length)];
+            // Hindari mengulang soal yang persis sama berturut-turut
+            if (state.currentChallenge && list.length > 1 && next.text === state.currentChallenge.text) {
+                next = list[(list.indexOf(next) + 1) % list.length];
+            }
+            applyChallenge(next);
+        }
+
+        function balanceRoboMath() {
+            if (!state.isTilted || !state.currentChallenge) return;
+            clearTimer();
+
+            const ch = state.currentChallenge;
+            const otherSide = ch.side === 'left' ? 'right' : 'left';
+            const finalDisp = ch.finalLabel || ch.label;
+
+            // Seimbangkan lengan sisi lainnya
+            setArmPose(otherSide, ch.op, ch.num, finalDisp);
+            if (ch.finalLabel) setArmPose(ch.side, ch.op, ch.num, finalDisp);
+
+            // Tegakkan tubuh & berikan efek cahaya
+            const bodyGroup = document.getElementById('robo-body-group');
+            bodyGroup.style.transform = 'rotate(0deg)';
+            document.getElementById('robo-svg').classList.add('balanced-glow');
+            setRoboExpression('happy');
+
+            // Update Layar LED Dada
+            const ledEq = document.getElementById('led-equation');
+            const ledStatus = document.getElementById('led-status');
+            ledEq.setAttribute('fill', '#4ade80');
+            ledEq.textContent = `${finalDisp} = ${finalDisp}`;
+            ledStatus.textContent = 'SEIMBANG! ⭐';
+
+            // Update Kartu Instruksi
+            const card = document.getElementById('instruction-card');
+            card.className = 'relative bg-emerald-50 rounded-3xl border-4 border-emerald-400 shadow-lg p-4 sm:p-5 text-center transition-all duration-300';
+            document.getElementById('instruction-title').textContent = '🎉 SEIMBANG! HALO ROBO-MATH! 👋';
+            document.getElementById('instruction-subtitle').innerHTML = 'Keren! Kedua sisi sama besar. Energi Robo-Math bertambah!';
+
+            state.isTilted = false;
+            document.getElementById('btn-balance').disabled = true;
+
+            showSpeechBubble('Terima kasih! Aku seimbang sekarang! Halo semuanya! 🤖✨', 3500);
+            playBalanceFanfare();
+            speak('Seimbang! Halo teman-teman! Kalian luar biasa!');
+            launchConfetti();
+
+            // Tambah Energi
+            addEnergy();
+        }
+
+        function resetPosition() {
+            clearTimer();
+            playClick();
+            state.isTilted = false;
+            state.currentChallenge = null;
+
+            document.getElementById('robo-body-group').style.transform = 'rotate(0deg)';
+            document.getElementById('robo-svg').classList.remove('balanced-glow');
+            setArmPose('left', null);
+            setArmPose('right', null);
+            setRoboExpression('idle');
+
+            const ledEq = document.getElementById('led-equation');
+            ledEq.setAttribute('fill', '#4ade80');
+            ledEq.textContent = '0 = 0';
+            document.getElementById('led-status').textContent = 'SEIMBANG';
+
+            const card = document.getElementById('instruction-card');
+            card.className = 'relative bg-white rounded-3xl border-4 border-sky-300 shadow-lg p-4 sm:p-5 text-center transition-all duration-300';
+            document.getElementById('instruction-title').textContent = 'Posisi Awal Seimbang (= 0) ⚖️';
+            document.getElementById('instruction-subtitle').innerHTML = 'Rentangkan kedua tangan sejajar bahu. Siap untuk aba-aba berikutnya!';
+
+            document.getElementById('btn-balance').disabled = true;
+        }
+
+        // ==========================================
+        // 6. ENERGI & PERAYAAN 100%
+        // ==========================================
+        function addEnergy() {
+            if (state.energy < state.maxEnergy) {
+                state.energy++;
+                updateEnergyUI();
+                if (state.energy === state.maxEnergy) {
+                    setTimeout(() => {
+                        playVictoryFanfare();
+                        launchConfetti();
+                        document.getElementById('victory-modal').classList.remove('hidden');
+                        speak('Hore! Energi Robo-Math sudah penuh seratus persen! Ayo mulai belajar matematika!');
+                    }, 1200);
+                }
+            }
+        }
+
+        function updateEnergyUI() {
+            const pct = Math.round((state.energy / state.maxEnergy) * 100);
+            document.getElementById('energy-bar').style.width = pct + '%';
+            document.getElementById('energy-percent').textContent = `${pct}% (${state.energy}/${state.maxEnergy} ⭐)`;
+        }
+
+        function closeVictoryAndContinue() {
+            playClick();
+            document.getElementById('victory-modal').classList.add('hidden');
+        }
+
+        function restartSession() {
+            playClick();
+            state.energy = 0;
+            updateEnergyUI();
+            document.getElementById('victory-modal').classList.add('hidden');
+            resetPosition();
+        }
+
+        // ==========================================
+        // 7. LEVEL, TIMER & MODE KUSTOM
+        // ==========================================
+        function setLevel(lvl) {
+            playClick();
+            state.level = lvl;
+
+            // Update tampilan tombol tab
+            document.querySelectorAll('.level-tab').forEach(btn => {
+                btn.classList.remove('bg-sky-500', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-700');
+            });
+            const activeBtn = document.getElementById(`tab-lvl-${lvl}`);
+            activeBtn.classList.remove('bg-slate-100', 'text-slate-700');
+            activeBtn.classList.add('bg-sky-500', 'text-white');
+
+            // Tampilkan/sembunyikan panel kustom
+            const customPanel = document.getElementById('custom-panel');
+            if (lvl === 'custom') customPanel.classList.remove('hidden');
+            else customPanel.classList.add('hidden');
+
+            // Update badge level di kartu instruksi
+            const labels = {
+                1: 'Level 1: Dasar (+ / -)',
+                2: 'Level 2: Cepat & Kali (×)',
+                3: 'Level 3: Tantangan 2 Langkah',
+                custom: 'Mode Kustom Guru'
+            };
+            document.getElementById('badge-level').textContent = labels[lvl];
+        }
+
+        function setTimerMode(sec) {
+            playClick();
+            state.timerDuration = sec;
+            clearTimer();
+            document.querySelectorAll('.timer-btn').forEach(b => {
+                b.className = 'timer-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-200 text-slate-700';
+            });
+            document.getElementById(`timer-${sec}`).className = 'timer-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+        }
+
+        function startTimer(sec) {
+            const disp = document.getElementById('timer-display');
+            const secEl = document.getElementById('timer-seconds');
+            let left = sec;
+            secEl.textContent = left;
+            disp.classList.remove('hidden');
+            disp.classList.add('flex');
+
+            state.timerInterval = setInterval(() => {
+                left--;
+                secEl.textContent = left;
+                if (left <= 0) {
+                    clearTimer();
+                    playTone(300, 'square', 0.2, 0, 0.12);
+                    showSpeechBubble('Waktu habis! Ayo segera seimbangkan! ⏱️', 2000);
+                }
+            }, 1000);
+        }
+
+        function clearTimer() {
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            state.timerInterval = null;
+            const disp = document.getElementById('timer-display');
+            disp.classList.add('hidden');
+            disp.classList.remove('flex');
+        }
+
+        // Kontrol Kustom
+        function setCustomSide(side) {
+            playClick();
+            state.custom.side = side;
+            document.getElementById('c-side-left').className = side === 'left'
+                ? 'py-2 rounded-xl font-bold text-sm bg-sky-500 text-white border-2 border-sky-600'
+                : 'py-2 rounded-xl font-bold text-sm bg-white text-slate-600 border-2 border-slate-200';
+            document.getElementById('c-side-right').className = side === 'right'
+                ? 'py-2 rounded-xl font-bold text-sm bg-orange-500 text-white border-2 border-orange-600'
+                : 'py-2 rounded-xl font-bold text-sm bg-white text-slate-600 border-2 border-slate-200';
+        }
+
+        function setCustomOp(op) {
+            playClick();
+            state.custom.op = op;
+            const map = { '+': 'c-op-plus', '-': 'c-op-minus', '×': 'c-op-mul' };
+            Object.entries(map).forEach(([k, id]) => {
+                document.getElementById(id).className = k === op
+                    ? 'py-2 rounded-xl font-bold text-base bg-emerald-500 text-white'
+                    : 'py-2 rounded-xl font-bold text-base bg-white text-slate-600 border-2 border-slate-200';
+            });
+        }
+
+        function setCustomNum(n) {
+            playClick();
+            state.custom.num = n;
+            document.querySelectorAll('.c-num-btn').forEach(btn => {
+                const isSel = Number(btn.dataset.n) === n;
+                btn.className = isSel
+                    ? 'c-num-btn w-9 h-9 rounded-xl font-bold bg-amber-500 text-white border-2 border-amber-600'
+                    : 'c-num-btn w-9 h-9 rounded-xl font-bold bg-white border-2 border-slate-200';
+            });
+        }
+
+        function runCustomChallenge() {
+            const { side, op, num } = state.custom;
+            const sideText = side === 'left' ? 'KIRI' : 'KANAN';
+            const opWord = op === '+' ? 'Tambah' : op === '-' ? 'Kurang' : 'Kali';
+            applyChallenge({
+                side, op, num,
+                label: `${op}${num}`,
+                text: `Sisi ${sideText}: ${opWord} ${num} (${op}${num})!`,
+                speech: `Sisi ${sideText.toLowerCase()}, ${opWord.toLowerCase()} ${num}!`
+            });
+        }
+
+        // Modal Panduan
+        function openGuideModal() {
+            playClick();
+            document.getElementById('guide-modal').classList.remove('hidden');
+        }
+        function closeGuideModal() {
+            playClick();
+            document.getElementById('guide-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 8. EFEK KONFETI CANVAS
+        // ==========================================
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+
+        function resizeConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeConfetti);
+        resizeConfetti();
+
+        function launchConfetti() {
+            const colors = ['#38bdf8', '#4ade80', '#fbbf24', '#fb923c', '#f472b6', '#a78bfa'];
+            for (let i = 0; i < 85; i++) {
+                confettiParticles.push({
+                    x: window.innerWidth / 2 + (Math.random() - 0.5) * 200,
+                    y: window.innerHeight / 2,
+                    vx: (Math.random() - 0.5) * 16,
+                    vy: (Math.random() - 1.2) * 16,
+                    size: Math.random() * 8 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 12,
+                    life: 100
+                });
+            }
+            if (!window.confettiRunning) {
+                window.confettiRunning = true;
+                animateConfetti();
+            }
+        }
+
+        function animateConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiParticles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.35; // gravitasi
+                p.rot += p.vRot;
+                p.life--;
+                cCtx.save();
+                cCtx.translate(p.x, p.y);
+                cCtx.rotate((p.rot * Math.PI) / 180);
+                cCtx.fillStyle = p.color;
+                cCtx.globalAlpha = Math.max(0, p.life / 100);
+                cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                cCtx.restore();
+            });
+            confettiParticles = confettiParticles.filter(p => p.life > 0);
+            if (confettiParticles.length > 0) {
+                requestAnimationFrame(animateConfetti);
+            } else {
+                window.confettiRunning = false;
+                cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+    </script>
+</body>
+</html>
